@@ -17,19 +17,11 @@ role Named(Int $pos) {
     cmd_type => 'parameter',
     cmd_position => $pos,
   );
-  has found (
-    is => rw,
-    type => Character
-  );
 
-  around run($chars) {
+  around run(Slurpy[HashRef] *rest, ArrayRef[Character] $chars) {
     my $found = first { $_->name eq $self->name } $chars->@*;
-    if ($found) {
-      $self->found($found);
-      $self->$next($chars);
-    } else {
-      Data->new_character_not_found_error($self->name());
-    }
+    return Data->new_character_not_found_error($self->name) unless $found;
+    $self->$next($arg->rest->%*, found => $found, $chars);
   }
 }
 
@@ -61,9 +53,9 @@ class Perk::Add {
   toolkit Moose (App::Command);
   with Named(1), Perked(2);
 
-  method run($) {
-    return Data->new_unchanged($self->found, 'already has ' . $self->perk->name) if $self->found->has_perk($self->perk);
-    Data->new_character_update($self->found->with_perk($self->perk), 'added perk');
+  method run(Character *found, ArrayRef[Character] $chars) {
+    return Data->new_unchanged($arg->found, 'already has ' . $self->perk->name) if $arg->found->has_perk($self->perk);
+    Data->new_character_update($arg->found->with_perk($self->perk), 'added perk');
   }
 }
 
@@ -71,9 +63,9 @@ class Perk::Rm {
   toolkit Moose (App::Command);
   with Named(1), Perked(2);
 
-  method run($) {
-    return Data->new_unchanged($self->found, "doesn't have " . $self->perk->name) unless $self->found->has_perk($self->perk);
-    Data->new_character_update($self->found->without_perk($self->perk), 'removed perk');
+  method run(Character *found, ArrayRef[Character] $chars) {
+    return Data->new_unchanged($arg->found, "doesn't have " . $self->perk->name) unless $arg->found->has_perk($self->perk);
+    Data->new_character_update($arg->found->without_perk($self->perk), 'removed perk');
   }
 }
 
@@ -87,8 +79,8 @@ class Reclass {
     cmd_position => 2,
   );
 
-  method run($) {
-    my $updated = $self->found->with_class($self->wowclass);
+  method run(Character *found, ArrayRef[Character] $chars) {
+    my $updated = $arg->found->with_class($self->wowclass);
     Data->new_character_update($updated, 'class');
   }
 }
@@ -103,8 +95,8 @@ class Level {
     cmd_position => 2,
   );
 
-  method run($) {
-    my $updated = $self->found->with_level($self->level);
+  method run(Character *found, ArrayRef[Character] $chars) {
+    my $updated = $arg->found->with_level($self->level);
     Data->new_character_update($updated, 'level');
   }
 }
@@ -119,11 +111,11 @@ class Rename {
     cmd_position => 2
   );
 
-  method run($chars) {
+  method run(Character *found, ArrayRef[Character] $chars) {
     if ($self->new_name eq any(map {$_->name} $chars->@*)) {
       Data->new_character_already_exists_error($self->new_name);
     } else {
-      Data->new_character_rename($self->found->name, $self->new_name);
+      Data->new_character_rename($arg->found->name, $self->new_name);
     }
   }
 }
