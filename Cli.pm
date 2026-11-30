@@ -39,13 +39,13 @@ role Perked(Int $pos) {
 class Ls {
   toolkit Moose (App::Command);
 
-  method run($chars) = ok(Data->new_char_list($chars));
+  method run(ArrayRef[Character] $chars) = ok(Data->new_char_list($chars));
 }
 
 class Check {
   toolkit Moose (App::Command);
 
-  method run($chars) {
+  method run(ArrayRef[Character] $chars) {
     my %have = map { $_->wowclass => 1 } $chars->@*;
     ok(Data->new_check_classes([grep { !$have{$_} } Wowclass->values->@*]));
   }
@@ -143,7 +143,7 @@ class Add {
     cmd_position => 3
   );
 
-  method run($chars) {
+  method run(ArrayRef[Character] $chars) {
     if ($self->name eq any(map {$_->name} $chars->@*)) {
       CharacterAlreadyExists->err(name => $self->name);
     } else {

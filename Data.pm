@@ -30,7 +30,7 @@ $yaml->schema->add_representer(
 );
 
 class Updater with ::MooseX::Clone {
-  has filename (
+  has file (
     is => ro,
     type => Path
   );
@@ -41,11 +41,11 @@ class Updater with ::MooseX::Clone {
 
   factory updater_from_file(Path $file) {
     my @char = map { Wow->char_from_data(%$_) } $yaml->load_string($file->slurp_utf8);
-    $class->new(filename => $file, characters => \@char);
+    $class->new(file => $file, characters => \@char);
   }
 
   method save() {
-    $self->filename->spew_utf8($yaml->dump_string($self->characters->@*));
+    $self->file->spew_utf8($yaml->dump_string($self->characters->@*));
   }
 
   method update_char(Character $char) {

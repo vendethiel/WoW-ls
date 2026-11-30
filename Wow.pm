@@ -31,7 +31,7 @@ class Perk {
     enum => Mountperk,
   );
 
-  coerce from Str via from_string {
+  coerce from Mountperk via from_string {
     return $class->new(name => $_);
   }
 
@@ -48,12 +48,12 @@ class Character with ::MooseX::Clone {
   param level (type => Wow::Types::Level, is => ro);
   param wowclass (
     is => ro,
-    isa => Wowclass,
+    type => Wowclass,
     handles => 1,
   );
   param perks (
     is => ro,
-    isa => ArrayRef[Perk],
+    type => ArrayRef[Perk],
     default => sub { [] },
     handles_via => 'Array',
     handles => { has_perks => 'count' },

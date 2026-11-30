@@ -7,6 +7,7 @@ requires 'MooseX::Clone';
 requires 'MooseX::App';
 requires 'Types::Common';
 requires 'Exporter::Almighty';
+requires 'Sub::HandlesVia';
 
 # syntax toys
 requires 'assign::0';
@@ -20,7 +21,6 @@ requires 'results';
 requires 'YAML::PP';
 requires 'Path::Tiny';
 requires 'Types::Path::Tiny';
-requires 'Sub::HandlesVia';
 
 # B::Hooks::EndOfScope requires this to work properly
 requires 'Variable::Magic';
