@@ -1,11 +1,11 @@
-use v5.38.0;
+use v5.40;
 use lib '.';
 package Cli;
 use Data;
 use Wow qw/+Wowclass/;
 use Wow::Types qw/Character Perk CharName/;
 use Zydeco;
-use Quantum::Superpositions;
+use Syntax::Keyword::Junction qw(any);
 use List::Util qw(first);
 use MooseX::App;
 app_exclude 'Cli::Types', 'Cli::Named', 'Cli::Perked';
@@ -13,7 +13,7 @@ app_exclude 'Cli::Types', 'Cli::Named', 'Cli::Perked';
 role Named(Int $pos) {
   param name (
     type => CharName,
-    traits => ['AppOption'], 
+    traits => ['AppOption'],
     cmd_type => 'parameter',
     cmd_position => $pos,
   );
@@ -23,7 +23,7 @@ role Named(Int $pos) {
   );
 
   around run($chars) {
-    my $found = first {$_->name eq $self->name} $chars->@*;
+    my $found = first { $_->name eq $self->name } $chars->@*;
     if ($found) {
       $self->found($found);
       $self->$next($chars);
@@ -52,8 +52,8 @@ class Check {
   toolkit Moose (App::Command);
 
   method run($chars) {
-    my $missing = any(Wowclass->values->@*) ne all(map {$_->wowclass} $chars->@*);
-    Data->new_check_classes([eigenstates($missing)])
+    my %have = map { $_->wowclass => 1 } $chars->@*;
+    Data->new_check_classes([grep { !$have{$_} } Wowclass->values->@*]);
   }
 }
 
@@ -62,8 +62,8 @@ class Perk::Add {
   with Named(1), Perked(2);
 
   method run($) {
-    my $updated = $self->found->with_perk($self->perk);
-    Data->new_character_update($updated, 'added perk');
+    return Data->new_unchanged($self->found, 'already has ' . $self->perk->name) if $self->found->has_perk($self->perk);
+    Data->new_character_update($self->found->with_perk($self->perk), 'added perk');
   }
 }
 
@@ -72,8 +72,8 @@ class Perk::Rm {
   with Named(1), Perked(2);
 
   method run($) {
-    my $updated = $self->found->without_perk($self->perk);
-    Data->new_character_update($updated, 'removed perk');
+    return Data->new_unchanged($self->found, "doesn't have " . $self->perk->name) unless $self->found->has_perk($self->perk);
+    Data->new_character_update($self->found->without_perk($self->perk), 'removed perk');
   }
 }
 
@@ -120,7 +120,7 @@ class Rename {
   );
 
   method run($chars) {
-    if ($self->new_name eq any(map {$_->name} $chars)) {
+    if ($self->new_name eq any(map {$_->name} $chars->@*)) {
       Data->new_character_already_exists_error($self->new_name);
     } else {
       Data->new_character_rename($self->found->name, $self->new_name);
@@ -131,7 +131,7 @@ class Rename {
 class Add {
   toolkit Moose (App::Command);
   param name (
-    type => NonEmptySimpleStr,
+    type => CharName,
     traits => ['AppOption'],
     cmd_type => 'parameter',
     cmd_position => 1
@@ -143,14 +143,18 @@ class Add {
     cmd_position => 2
   );
   param level (
-    type => Int,
+    type => Wow::Types::Level,
     traits => ['AppOption'],
     cmd_type => 'parameter',
     cmd_position => 3
   );
 
-  method run($) {
-    my $char = Wow->char_from_data(name => $self->name, wowclass => $self->wowclass, level => $self->level);
-    Data->new_character_add($char);
+  method run($chars) {
+    if ($self->name eq any(map {$_->name} $chars->@*)) {
+      Data->new_character_already_exists_error($self->name);
+    } else {
+      my $char = Wow->char_from_data(name => $self->name, wowclass => $self->wowclass, level => $self->level);
+      Data->new_character_add($char);
+    }
   }
 }

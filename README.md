@@ -3,11 +3,34 @@
 Experimental project to toy with a few Perl projects, such as:
 - `Zydeco`
 - `assign::0`
-- `Syntax::Keyword::Gather`
-- `Syntax::Keyword::Match`
-- `Quantum::Superpositions`
+- `Syntax::Keyword::Gather` (through `use syntax gather`)
+- `Switch::Right`
+- `Syntax::Keyword::Junction`
+- `Syntax::Keyword::Assert`
+- `Sub::HandlesVia`
 - `MooseX::App`
 - `Exporter::Almighty`
+
+## Setup
+
+Needs Nix with flakes. `direnv allow` (or `nix develop`) gives a shell with Perl and `cpanm`;
+its hook installs the `cpanfile` dependencies into `local/` whenever `cpanfile` changes.
+
+## Usage
+
+Run from the repo root. Characters live in `chars.yml` in the current directory, which must exist:
+
+    touch chars.yml
+    perl main.pl add Vendethiel mage 80
+    perl main.pl perk add Vendethiel mountwotlk
+    perl main.pl ls
+    perl main.pl check
+
+Commands: `ls`, `check`, `add`, `rename`, `level`, `reclass`, `perk add`, `perk rm`.
+
+Tests: `prove t/`
+
+## Notes
 
 To investigate:
 - `Types::Algebraic`
@@ -38,9 +61,19 @@ Raku-style `...` range + Raku-style `<>`.
 Might conflict with other modules?
 - `Perl6::Rules`
 Raku-style grammars.
+- `PerlX::Maybe`
+`maybe key => $value` drops the pair when the value is undef; considered for `char_from_data`.
 
 Discarded:
 - `Perl6::Controls`
 (no `gather`+`take`, broke postfix `for`/`while` etc)
+- `Syntax::Keyword::Match`
+(replaced by `Switch::Right`)
+- `Quantum::Superpositions`
+(replaced by `Syntax::Keyword::Junction`; to be revisited if something heavier than it is needed)
+- `List::Keywords`
+(its `first my $x { ... }` form is a syntax error inside Zydeco methods, whose parser doesn't know it; the plain block form is just `List::Util`)
+- `Syntax::Operator::In` / `Syntax::Operator::Elem`
+(`$x in:eq @list` / `$x elem @list` work in plain Perl, but are a syntax error inside Zydeco methods for the same reason)
 
 Some modules from `Defaults::Modern` also might be interesting to take a look at.

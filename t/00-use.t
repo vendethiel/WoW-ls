@@ -1,7 +1,7 @@
-use 5.38.0;
+use v5.40;
 use lib '.';
-use Test::More tests => 1;
+use Test::More tests => 3;
 
-use Wow;
-ok 'Imported succesfully';
-done_testing;
+require_ok "Wow";
+require_ok "Data";
+require_ok "Cli";

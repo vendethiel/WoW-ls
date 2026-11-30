@@ -1,7 +1,6 @@
 #!/usr/bin/env perl
-use v5.38.0;
+use v5.40;
 use lib '.';
-use Wow;
 use Cli;
 use Data;
 use Switch::Right;

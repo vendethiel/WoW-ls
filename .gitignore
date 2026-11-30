@@ -2,3 +2,6 @@
 *.pmc
 *.tc
 *.swp
+local/
+.direnv/
+chars.yml

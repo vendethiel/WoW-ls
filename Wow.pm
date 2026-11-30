@@ -1,9 +1,9 @@
-use v5.38.0;
+use v5.40;
 use lib '.';
 package Wow;
-use Zydeco declare => [qw(Perk Character)];
+use Zydeco toolkit => 'Moose', declare => [qw(Perk Character)];
 use assign::0;
-use Quantum::Superpositions;
+use Syntax::Keyword::Junction qw(any);
 use syntax gather => {
   gather => { -as => 'rgather' },
   take   => { -as => 'rtake' },
@@ -14,20 +14,20 @@ use Exporter::Almighty -setup => {
     Mountperk => [qw/mountwotlk mountbc mount60 mount40/],
   },
 };
+use List::Util qw(first);
 
 BEGIN {
   # https://github.com/tobyink/p5-zydeco/issues/15
   package Wow::Types;
   use Type::Library -base, -utils;
-  use Types::Common qw(NumRange NonEmptySimpleStr);
-  declare Level => as NumRange[1, 90];
+  use Types::Common qw(IntRange NonEmptySimpleStr);
+  declare Level => as IntRange[1, 90];
   declare CharName => as NonEmptySimpleStr;
 }
 
 class Perk {
   param name (
     is => ro,
-    isa => Str,
     enum => Mountperk,
   );
 
@@ -54,12 +54,18 @@ class Character with ::MooseX::Clone {
   param perks (
     is => ro,
     isa => ArrayRef[Perk],
+    default => sub { [] },
+    handles_via => 'Array',
+    handles => { has_perks => 'count' },
   );
 
   factory char_from_data(%data) {
     my @perks = map { Wow->new_perk($_) } ($data{'perks'} // [])->@*;
     return $class->new(%data{qw/name wowclass level/}, perks => \@perks)
   }
+
+  method perk_names = map { $_->name } $self->perks->@*;
+  method to_data = +{ $self->%{qw/name wowclass level/}, perks => [$self->perk_names] };
 
   method introduction() {
     my {$name, $wowclass, $level} = $self;
@@ -85,10 +91,7 @@ class Character with ::MooseX::Clone {
   }
 
   method mount_perk() {
-    state @mounts = qw/mountwotlk mountbc mount60 mount40/;
-    for my $mount (@mounts) {
-      return $mount if $self->has_perk($mount);
-    }
+    first { $self->has_perk($_) } Mountperk->values->@*;
   }
 
   method with_class(Wowclass $wowclass) = $self->clone(wowclass => $wowclass);
@@ -96,6 +99,4 @@ class Character with ::MooseX::Clone {
   method with_name(Wow::Types::CharName $name) = $self->clone(name => $name);
 
   method has_perk(Perk $perk) = any(map {$_->name} $self->perks->@*) eq $perk->name;
-
-  method has_perks = +$self->perks->@*;
 }
