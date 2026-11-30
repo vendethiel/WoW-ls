@@ -7,6 +7,8 @@ use Wow::Types qw/Character Perk CharName/;
 use Zydeco;
 use Syntax::Keyword::Junction qw(any);
 use List::Util qw(first);
+use results;
+use Errors;
 use MooseX::App;
 app_exclude 'Cli::Types', 'Cli::Named', 'Cli::Perked';
 
@@ -20,7 +22,7 @@ role Named(Int $pos) {
 
   around run(Slurpy[HashRef] *rest, ArrayRef[Character] $chars) {
     my $found = first { $_->name eq $self->name } $chars->@*;
-    return Data->new_character_not_found_error($self->name) unless $found;
+    return CharacterNotFound->err(name => $self->name) unless $found;
     $self->$next($arg->rest->%*, found => $found, $chars);
   }
 }
@@ -37,7 +39,7 @@ role Perked(Int $pos) {
 class Ls {
   toolkit Moose (App::Command);
 
-  method run($chars) = Data->new_char_list($chars);
+  method run($chars) = ok(Data->new_char_list($chars));
 }
 
 class Check {
@@ -45,7 +47,7 @@ class Check {
 
   method run($chars) {
     my %have = map { $_->wowclass => 1 } $chars->@*;
-    Data->new_check_classes([grep { !$have{$_} } Wowclass->values->@*]);
+    ok(Data->new_check_classes([grep { !$have{$_} } Wowclass->values->@*]));
   }
 }
 
@@ -54,8 +56,8 @@ class Perk::Add {
   with Named(1), Perked(2);
 
   method run(Character *found, ArrayRef[Character] $chars) {
-    return Data->new_unchanged($arg->found, 'already has ' . $self->perk->name) if $arg->found->has_perk($self->perk);
-    Data->new_character_update($arg->found->with_perk($self->perk), 'added perk');
+    return ok(Data->new_unchanged($arg->found, 'already has ' . $self->perk->name)) if $arg->found->has_perk($self->perk);
+    ok(Data->new_character_update($arg->found->with_perk($self->perk), 'added perk'));
   }
 }
 
@@ -64,8 +66,8 @@ class Perk::Rm {
   with Named(1), Perked(2);
 
   method run(Character *found, ArrayRef[Character] $chars) {
-    return Data->new_unchanged($arg->found, "doesn't have " . $self->perk->name) unless $arg->found->has_perk($self->perk);
-    Data->new_character_update($arg->found->without_perk($self->perk), 'removed perk');
+    return ok(Data->new_unchanged($arg->found, "doesn't have " . $self->perk->name)) unless $arg->found->has_perk($self->perk);
+    ok(Data->new_character_update($arg->found->without_perk($self->perk), 'removed perk'));
   }
 }
 
@@ -81,7 +83,7 @@ class Reclass {
 
   method run(Character *found, ArrayRef[Character] $chars) {
     my $updated = $arg->found->with_class($self->wowclass);
-    Data->new_character_update($updated, 'class');
+    ok(Data->new_character_update($updated, 'class'));
   }
 }
 
@@ -97,7 +99,7 @@ class Level {
 
   method run(Character *found, ArrayRef[Character] $chars) {
     my $updated = $arg->found->with_level($self->level);
-    Data->new_character_update($updated, 'level');
+    ok(Data->new_character_update($updated, 'level'));
   }
 }
 
@@ -113,9 +115,9 @@ class Rename {
 
   method run(Character *found, ArrayRef[Character] $chars) {
     if ($self->new_name eq any(map {$_->name} $chars->@*)) {
-      Data->new_character_already_exists_error($self->new_name);
+      CharacterAlreadyExists->err(name => $self->new_name);
     } else {
-      Data->new_character_rename($arg->found->name, $self->new_name);
+      ok(Data->new_character_rename($arg->found->name, $self->new_name));
     }
   }
 }
@@ -143,10 +145,10 @@ class Add {
 
   method run($chars) {
     if ($self->name eq any(map {$_->name} $chars->@*)) {
-      Data->new_character_already_exists_error($self->name);
+      CharacterAlreadyExists->err(name => $self->name);
     } else {
       my $char = Wow->char_from_data(name => $self->name, wowclass => $self->wowclass, level => $self->level);
-      Data->new_character_add($char);
+      ok(Data->new_character_add($char));
     }
   }
 }

@@ -177,31 +177,3 @@ class Result::Unchanged with Result {
     $self->character->name . " " . $self->reason;
   }
 }
-
-interface Error {
-  requires message();
-}
-
-class Error::CharacterAlreadyExists with Error {
-  param name ( type => CharName );
-
-  factory new_character_already_exists_error(CharName $name) {
-    $class->new(name => $name);
-  }
-
-  method message() {
-    $self->name . " already exists";
-  }
-}
-
-class Error::CharacterNotFound with Error {
-  param name ( type => CharName );
-
-  factory new_character_not_found_error(CharName $name) {
-    $class->new(name => $name);
-  }
-
-  method message() {
-    $self->name . " not found";
-  }
-}

@@ -3,22 +3,15 @@ use v5.40;
 use lib '.';
 use Cli;
 use Data;
-use Switch::Right;
 
 my $updater = Data->updater_from_file('chars.yml');
-my $ret = Cli->new_with_command->run($updater->characters);
-given ($ret) {
-  when (\&Data::is_Operation) {
-    $ret->perform($updater);
-    my $message = $ret->message;
-    say $message if $message;
-  }
-  when (\&Data::is_Result) {
-    my $message = $ret->message;
-    say $message if $message;
-  }
-  when (\&Data::is_Error) {
-    say STDERR "Error: " . $ret->message;
+Cli->new_with_command->run($updater->characters)->match(
+  ok => sub ($done) {
+    $done->perform($updater) if Data::is_Operation($done);
+    say $done->message;
+  },
+  err => sub ($e) {
+    say STDERR "Error: $e";
     exit 1;
-  }
-}
+  },
+);

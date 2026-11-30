@@ -14,7 +14,7 @@ requires 'syntax';
 requires 'Syntax::Feature::Gather';
 requires 'Syntax::Keyword::Junction';
 requires 'Syntax::Keyword::Assert';
-requires 'Switch::Right';
+requires 'results';
 
 # storage
 requires 'YAML::PP';

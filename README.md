@@ -4,7 +4,7 @@ Experimental project to toy with a few Perl projects, such as:
 - `Zydeco`
 - `assign::0`
 - `Syntax::Keyword::Gather` (through `use syntax gather`)
-- `Switch::Right`
+- `results`
 - `Syntax::Keyword::Junction`
 - `Syntax::Keyword::Assert`
 - `Sub::HandlesVia`
@@ -69,6 +69,8 @@ Discarded:
 (no `gather`+`take`, broke postfix `for`/`while` etc)
 - `Syntax::Keyword::Match`
 (replaced by `Switch::Right`)
+- `Switch::Right`
+(only dispatched `main.pl`'s command outcome; replaced by `results`' `match`)
 - `Quantum::Superpositions`
 (replaced by `Syntax::Keyword::Junction`; to be revisited if something heavier than it is needed)
 - `List::Keywords`
